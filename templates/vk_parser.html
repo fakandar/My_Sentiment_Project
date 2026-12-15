@@ -483,24 +483,38 @@
 
         function checkProgress() {
             if (!currentJobId) return;
-            
+
             fetch(`/vk_status/${currentJobId}`)
-                .then(response => response.json())
-                .then(data => {
-                    updateProgress(data);
-                    
-                    if (data.status === 'completed') {
-                        clearInterval(checkInterval);
-                        showResults(data);
-                    } else if (data.status === 'error') {
-                        clearInterval(checkInterval);
-                        showMessage('Ошибка: ' + data.error, 'error');
-                        document.getElementById('progressContainer').style.display = 'none';
-                    } else if (data.status === 'cancelled') {
-                        clearInterval(checkInterval);
-                        showMessage('Анализ остановлен', 'warning');
-                        document.getElementById('progressContainer').style.display = 'none';
+                .then(async (response) => {
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data.error || `HTTP error ${response.status}`);
                     }
+                    return data;
+                })
+                .then((data) => {
+                    updateProgress(data);
+
+                    if (data.status === "completed") {
+                        clearInterval(checkInterval);
+                        checkInterval = null;
+                        showResults(data);
+                    } else if (data.status === "error") {
+                        clearInterval(checkInterval);
+                        checkInterval = null;
+                        document.getElementById("stopButton").style.display = "none";
+                        showMessage("Ошибка: " + (data.error || "Неизвестная ошибка"), "error");
+                        document.getElementById("progressContainer").style.display = "none";
+                    } else if (data.status === "cancelled") {
+                        clearInterval(checkInterval);
+                        checkInterval = null;
+                        document.getElementById("stopButton").style.display = "none";
+                        showMessage("Анализ остановлен", "warning");
+                        document.getElementById("progressContainer").style.display = "none";
+                    }
+                })
+                .catch((error) => {
+                    console.error("Ошибка проверки прогресса ВК:", error);
                 });
         }
 

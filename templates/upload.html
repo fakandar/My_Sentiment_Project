@@ -953,12 +953,18 @@
                 const progressFill = document.getElementById("progressFill");
                 const progressText = document.getElementById("progressText");
 
-                const percent =
-                    Math.round((data.progress / data.total) * 100) || 0;
+                const progress = Math.max(0, Number(data.progress || 0));
+                const total = Math.max(0, Number(data.total || 0));
+                const percent = total > 0
+                    ? Math.min(100, Math.round((progress / total) * 100))
+                    : 0;
+
                 progressFill.style.width = percent + "%";
                 progressFill.textContent = percent + "%";
 
-                progressText.textContent = `Обработано ${data.progress} из ${data.total} текстов`;
+                progressText.textContent = total > 0
+                    ? `Обработано ${progress} из ${total} текстов`
+                    : "Подготовка к анализу...";
 
                 const jobStatus = document.getElementById("jobStatus");
                 jobStatus.style.display = "block";

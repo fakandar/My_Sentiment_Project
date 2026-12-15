@@ -159,12 +159,11 @@
     <body>
         <div class="container">
             <header>
-                <h1><i class="fas fa-brain"></i> BERT-анализатор текстов</h1>
+                <h1><i class="fas fa-brain"></i> Анализатор тональности и тематики</h1>
                 <p class="subtitle">
-                    Анализ тональности и тематики с использованием трансформеров
+                    Анализ тональности и тематики русских текстов с использованием трансформеров и LLM
                 </p>
 
-                <!-- Навигация между страницами -->
                 <div class="navigation">
                     <a href="/" class="nav-btn active">
                         <i class="fas fa-home"></i> Одиночный анализ
@@ -177,25 +176,17 @@
                     </a>
                 </div>
 
-                <div class="model-info">
+                <div class="model-info" id="activeModelInfo">
                     <i class="fas fa-robot"></i>
-                    <strong>Используемые BERT-модели:</strong><br />
-                    • Тональность:
-                    <code>blanchefort/rubert-base-cased-sentiment</code><br />
-                    • Тематика:
-                    <code
-                        >{% if model_type == 'SimpleTopicClassifier'
-                        %}упрощенная (ключевые слова){% else
-                        %}Den4ikAI/ruBert-base-finetuned-russian-topic-classification{%
-                        endif %}</code
-                    >
+                    <strong>Активные модели:</strong><br />
+                    • Тональность: <code id="sentimentModelLabel">blanchefort/rubert-base-cased-sentiment</code><br />
+                    • Тематика: <code id="topicModelLabel">{% if model_type == 'SimpleTopicClassifier' %}SimpleTopicClassifier (ключевые слова){% else %}BertTopicClassifier{% endif %}</code>
                 </div>
 
                 {% if model_type == 'SimpleTopicClassifier' %}
                 <div class="model-warning">
                     <i class="fas fa-info-circle"></i>
-                    Используется упрощенная модель определения тематики (на
-                    основе ключевых слов)
+                    Используется классификатор тематики на основе ключевых слов
                 </div>
                 {% endif %}
             </header>
@@ -203,11 +194,9 @@
             <div class="main-content">
                 <div class="input-section">
                     <h2>
-                        <i class="fas fa-keyboard"></i> Введите текст для
-                        анализа
+                        <i class="fas fa-keyboard"></i> Введите текст для анализа
                     </h2>
 
-                    <!-- Выбор модели -->
                     <div
                         class="model-selector"
                         style="
@@ -224,8 +213,7 @@
                                 value="bert"
                                 checked
                             />
-                            <i class="fas fa-microchip"></i> BERT (локально,
-                            бесплатно)
+                            <i class="fas fa-microchip"></i> BERT / эмбеддинги (локально)
                         </label>
                         <label style="cursor: pointer">
                             <input
@@ -234,8 +222,7 @@
                                 value="claude"
                                 id="claudeRadio"
                             />
-                            <i class="fab fa-aws"></i> Claude API (требуется
-                            ключ)
+                            <i class="fas fa-sparkles"></i> Claude API
                         </label>
                         <div
                             id="claudeStatus"
@@ -243,13 +230,11 @@
                         ></div>
                     </div>
 
-                    <!-- Поле для ввода текста (ОДНО) -->
                     <textarea
                         id="textInput"
                         placeholder="Введите любой текст на русском языке..."
                     ></textarea>
 
-                    <!-- Кнопки управления -->
                     <div class="controls">
                         <button onclick="analyzeText()" class="btn analyze-btn">
                             <i class="fas fa-magic"></i> Анализировать
@@ -267,14 +252,12 @@
 
                 <div class="results-section">
                     <h2>
-                        <i class="fas fa-chart-bar"></i> Результаты BERT-анализа
+                        <i class="fas fa-chart-bar"></i> Результаты анализа
                     </h2>
 
                     <div class="results-container">
-                        <!-- Результаты будут здесь -->
                         <div class="initial-message">
-                            <i class="fas fa-arrow-up"></i> Введите текст и
-                            нажмите "Анализировать"
+                            <i class="fas fa-arrow-up"></i> Введите текст и нажмите "Анализировать"
                         </div>
                     </div>
                 </div>
@@ -286,22 +269,22 @@
                         <div class="topic-card" title="{{ topic.description }}">
                             <div class="topic-icon">
                                 <i
-                                    class="fas fa-{{ 
-                                'flag' if topic.id == 'politics' else 
-                                'futbol' if topic.id == 'sports' else 
-                                'film' if topic.id == 'entertainment' else 
-                                'laptop-code' if topic.id == 'technology' else 
-                                'chart-line' if topic.id == 'economics' else
-                                'flask' if topic.id == 'science' else
-                                'heartbeat' if topic.id == 'health' else
-                                'graduation-cap' if topic.id == 'education' else
-                                'theater-masks' if topic.id == 'culture' else
-                                'car-crash' if topic.id == 'incidents' else
-                                'plane' if topic.id == 'travel' else
-                                'utensils' if topic.id == 'food' else
-                                'tshirt' if topic.id == 'fashion' else
-                                'question-circle' 
-                            }}"
+                                    class="fas fa-{{
+                                    'flag' if topic.id == 'politics' else
+                                    'futbol' if topic.id == 'sports' else
+                                    'film' if topic.id == 'entertainment' else
+                                    'laptop-code' if topic.id == 'technology' else
+                                    'chart-line' if topic.id == 'economics' else
+                                    'flask' if topic.id == 'science' else
+                                    'heartbeat' if topic.id == 'health' else
+                                    'graduation-cap' if topic.id == 'education' else
+                                    'theater-masks' if topic.id == 'culture' else
+                                    'car-crash' if topic.id == 'incidents' else
+                                    'plane' if topic.id == 'travel' else
+                                    'utensils' if topic.id == 'food' else
+                                    'tshirt' if topic.id == 'fashion' else
+                                    'question-circle'
+                                    }}"
                                 ></i>
                             </div>
                             <h3>{{ topic.name }}</h3>
@@ -314,17 +297,43 @@
 
             <footer>
                 <p>
-                    BERT-based анализ текста • Курсовая работа по машинному
-                    обучению • 2024
+                    Анализ тональности и тематики текстов • Выпускная квалификационная работа
                 </p>
                 <p class="footer-note">
                     <i class="fas fa-microchip"></i>
-                    Используются предобученные модели Hugging Face Transformers
+                    PyTorch, Hugging Face Transformers и Anthropic Claude API
                 </p>
             </footer>
         </div>
 
         <script>
+            function escapeHtml(value) {
+                const div = document.createElement("div");
+                div.textContent = value == null ? "" : String(value);
+                return div.innerHTML;
+            }
+
+            async function syncModelInfo() {
+                try {
+                    const response = await fetch("/model_info");
+                    if (!response.ok) return;
+                    const info = await response.json();
+                    if (info.sentiment_model && info.sentiment_model.model) {
+                        document.getElementById("sentimentModelLabel").textContent =
+                            info.sentiment_model.model;
+                    }
+                    if (info.topic_model) {
+                        const topicLabelText = info.topic_model.model
+                            ? `${info.topic_model.name} (${info.topic_model.model})`
+                            : info.topic_model.name;
+                        document.getElementById("topicModelLabel").textContent =
+                            topicLabelText;
+                    }
+                } catch (err) {
+                    console.warn("Не удалось обновить информацию о моделях:", err);
+                }
+            }
+
             async function analyzeText() {
                 const text = document.getElementById("textInput").value.trim();
                 const model = document.querySelector(
@@ -368,7 +377,6 @@
             function displayResults(data) {
                 const container = document.querySelector(".results-container");
 
-                // Цвета для тональности
                 const sentimentColors = {
                     positive: "#4CAF50",
                     negative: "#F44336",
@@ -390,9 +398,14 @@
                     neutral: "Нейтральная",
                 };
 
-                // Генерация HTML для вероятностей
+                const sLabel = data.sentiment && data.sentiment.label ? data.sentiment.label : "neutral";
+                const sConf = Number((data.sentiment && data.sentiment.confidence) || 0);
+                const tConf = Number((data.topic && data.topic.confidence) || 0);
+                const procTime = Number(data.processing_time || 0);
+
                 let probabilitiesHtml = "";
                 if (
+                    data.sentiment &&
                     data.sentiment.probabilities &&
                     Object.keys(data.sentiment.probabilities).length > 0
                 ) {
@@ -404,17 +417,17 @@
                     ).sort((a, b) => b[1] - a[1]);
 
                     sortedProbs.forEach(([cls, prob]) => {
-                        const percent = (prob * 100).toFixed(1);
+                        const percent = (Number(prob) * 100).toFixed(1);
+                        const labelText =
+                            cls === "positive"
+                                ? "😊 Позитивный"
+                                : cls === "negative"
+                                  ? "😠 Негативный"
+                                  : "😐 Нейтральный";
                         probabilitiesHtml += `
                         <div style="margin: 10px 0;">
                             <div style="display: flex; justify-content: space-between;">
-                                <span>${
-                                    cls === "positive"
-                                        ? "😊 Позитивный"
-                                        : cls === "negative"
-                                          ? "😠 Негативный"
-                                          : "😐 Нейтральный"
-                                }</span>
+                                <span>${labelText}</span>
                                 <span>${percent}%</span>
                             </div>
                             <div class="progress-bar">
@@ -427,94 +440,103 @@
                     probabilitiesHtml += "</div>";
                 }
 
-                // HTML для альтернативных тем
                 let alternativeTopicsHtml = "";
-                if (data.topic.all_topics && data.topic.all_topics.length > 1) {
+                if (data.topic && data.topic.all_topics && data.topic.all_topics.length > 1) {
                     alternativeTopicsHtml =
                         '<div style="margin-top: 15px;"><h4><i class="fas fa-tags"></i> Альтернативные темы:</h4>';
                     data.topic.all_topics.slice(1, 4).forEach((t) => {
-                        const percent = (t.confidence * 100).toFixed(1);
+                        const percent = (Number(t.confidence || 0) * 100).toFixed(1);
                         alternativeTopicsHtml += `
                         <span class="topic-tag" title="Уверенность: ${percent}%">
-                            ${t.name} (${percent}%)
+                            ${escapeHtml(t.name)} (${percent}%)
                         </span>
                     `;
                     });
                     alternativeTopicsHtml += "</div>";
                 }
 
+                const sentModel = (data.sentiment && data.sentiment.model) || "BERT";
+                const topicModel = (data.topic && data.topic.model) || "BERT";
+                const modelsSummary =
+                    sentModel === topicModel ? sentModel : `${sentModel} / ${topicModel}`;
+                const badgeText = data.model_used === "claude" ? "Claude" : "BERT";
+                const displayText =
+                    data.text.length > 200
+                        ? data.text.substring(0, 200) + "..."
+                        : data.text;
+
                 const html = `
-                <div class="result-card" style="border-left: 5px solid ${sentimentColors[data.sentiment.label]}">
+                <div class="result-card" style="border-left: 5px solid ${sentimentColors[sLabel] || "#667eea"}">
                     <div class="result-header">
                         <h3>
-                            <i class="fas fa-comment"></i> 
+                            <i class="fas fa-comment"></i>
                             Анализированный текст
                             <span class="bert-badge">
-                                <i class="fas fa-microchip"></i> BERT
+                                <i class="fas fa-microchip"></i> ${escapeHtml(badgeText)}
                             </span>
                         </h3>
-                        <p class="original-text">"${data.text.length > 200 ? data.text.substring(0, 200) + "..." : data.text}"</p>
+                        <p class="original-text">"${escapeHtml(displayText)}"</p>
                     </div>
-                    
+
                     <div class="result-grid">
-                        <div class="result-item" style="background: ${sentimentGradients[data.sentiment.label]}20">
+                        <div class="result-item" style="background: ${(sentimentGradients[sLabel] || "linear-gradient(135deg, #667eea, #764ba2)")}20">
                             <div class="result-label">
                                 <i class="fas ${
-                                    data.sentiment.label === "positive"
+                                    sLabel === "positive"
                                         ? "fa-smile"
-                                        : data.sentiment.label === "negative"
+                                        : sLabel === "negative"
                                           ? "fa-frown"
                                           : "fa-meh"
                                 }"></i>
                                 Тональность
                             </div>
-                            <div class="result-value" style="color: ${sentimentColors[data.sentiment.label]}">
-                                ${sentimentNames[data.sentiment.label]} 
-                                ${data.sentiment.emoji}
+                            <div class="result-value" style="color: ${sentimentColors[sLabel] || "#333"}">
+                                ${escapeHtml(sentimentNames[sLabel] || sLabel)}
+                                ${escapeHtml((data.sentiment && data.sentiment.emoji) || "")}
                             </div>
                             <div class="confidence">
-                                <i class="fas fa-check-circle"></i> Уверенность: 
-                                <strong>${(data.sentiment.confidence * 100).toFixed(1)}%</strong>
+                                <i class="fas fa-check-circle"></i> Уверенность:
+                                <strong>${(sConf * 100).toFixed(1)}%</strong>
                             </div>
                             ${probabilitiesHtml}
                         </div>
-                        
+
                         <div class="result-item">
                             <div class="result-label">
                                 <i class="fas fa-tag"></i>
                                 Тематика
                             </div>
                             <div class="result-value" style="font-size: 2em;">
-                                ${data.topic.name}
+                                ${escapeHtml((data.topic && data.topic.name) || "Другое")}
                             </div>
                             <div class="confidence">
-                                <i class="fas fa-check-circle"></i> Уверенность: 
-                                <strong>${(data.topic.confidence * 100).toFixed(1)}%</strong>
+                                <i class="fas fa-check-circle"></i> Уверенность:
+                                <strong>${(tConf * 100).toFixed(1)}%</strong>
                             </div>
                             ${alternativeTopicsHtml}
                         </div>
                     </div>
-                    
+
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 10px;">
                         <div style="font-size: 0.8rem; color: #666;">
-                            <i class="fas fa-cube"></i> Модели: ${data.models}
+                            <i class="fas fa-cube"></i> Модели: ${escapeHtml(modelsSummary)}
                         </div>
                         <div class="processing-time">
-                            <i class="fas fa-clock"></i> Время обработки: ${data.processing_time} сек
+                            <i class="fas fa-clock"></i> Время обработки: ${procTime} сек
                         </div>
                     </div>
-                    
+
                     <div class="stats-container">
                         <div class="stat-card">
-                            <div class="stat-value">${(data.sentiment.confidence * 100).toFixed(0)}%</div>
+                            <div class="stat-value">${(sConf * 100).toFixed(0)}%</div>
                             <div class="stat-label">Уверенность в тональности</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-value">${(data.topic.confidence * 100).toFixed(0)}%</div>
+                            <div class="stat-value">${(tConf * 100).toFixed(0)}%</div>
                             <div class="stat-label">Уверенность в теме</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-value">${data.processing_time}s</div>
+                            <div class="stat-value">${procTime}s</div>
                             <div class="stat-label">Время анализа</div>
                         </div>
                     </div>
@@ -528,13 +550,14 @@
                 try {
                     const response = await fetch("/demo_examples");
                     const data = await response.json();
+                    if (!data.examples || !data.examples.length) return;
                     const randomExample =
                         data.examples[
                             Math.floor(Math.random() * data.examples.length)
                         ];
                     document.getElementById("textInput").value =
                         randomExample.text;
-                    analyzeText(); // Автоматически анализируем
+                    analyzeText();
                 } catch (error) {
                     console.error("Error loading example:", error);
                 }
@@ -549,12 +572,11 @@
             `;
             }
 
-            // Загружаем пример при старте
             window.onload = function () {
+                syncModelInfo();
                 loadExample();
             };
 
-            // Добавляем поддержку Enter для быстрого анализа
             document
                 .getElementById("textInput")
                 .addEventListener("keypress", function (e) {
@@ -571,17 +593,19 @@
                         const statusDiv =
                             document.getElementById("claudeStatus");
                         if (data.available) {
-                            statusDiv.innerHTML =
-                                '<i class="fas fa-check-circle" style="color: #28a745;"></i> Claude API готов к работе';
+                            const modelText = data.model ? ` (${escapeHtml(data.model)})` : "";
+                            statusDiv.innerHTML = `<i class="fas fa-check-circle" style="color: #28a745;"></i> Claude API готов к работе${modelText}`;
                             statusDiv.style.color = "#28a745";
                         } else {
                             statusDiv.innerHTML =
-                                '<i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> Claude API не настроен. Введите API ключ в коде или используйте BERT.';
+                                '<i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> Claude API не настроен. Задайте ANTHROPIC_API_KEY в .env или используйте BERT.';
                             statusDiv.style.color = "#dc3545";
-                            // Блокируем выбор Claude
                             document.getElementById("claudeRadio").disabled =
                                 true;
                         }
+                    })
+                    .catch((err) => {
+                        console.warn("Ошибка проверки статуса Claude:", err);
                     });
             }
             checkClaudeStatus();
