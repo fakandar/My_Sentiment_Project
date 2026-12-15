@@ -19,7 +19,6 @@ pythonenv*
 *.bin
 model_cache/
 models/
-data/
 uploads/
 downloads/
 
