@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>BERT: Анализ тональности и тематики текстов</title>
+        <link
+            rel="stylesheet"
+            href="{{ url_for('static', filename='style.css') }}"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+        />
+        <style>
+            .navigation {
+                display: flex;
+                justify-content: center;
+                gap: 20px;
+                margin: 20px 0;
+                flex-wrap: wrap;
+            }
+
+            .nav-btn {
+                padding: 12px 25px;
+                background: white;
+                color: #667eea;
+                text-decoration: none;
+                border-radius: 8px;
+                transition: all 0.3s;
+                border: 2px solid #667eea;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .nav-btn:hover {
+                background: #667eea;
+                color: white;
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+            }
+
+            .nav-btn.active {
+                background: #667eea;
+                color: white;
+            }
+
+            .nav-btn i {
+                font-size: 1.1em;
+            }
+
+            .model-warning {
+                background: #fff3cd;
+                color: #856404;
+                padding: 10px 15px;
+                border-radius: 8px;
+                margin: 10px 0;
+                border-left: 4px solid #ffc107;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .probabilities {
+                margin-top: 15px;
+                padding: 15px;
+                background: #f8f9fa;
+                border-radius: 10px;
+                border: 1px solid #e0e0e0;
+            }
+
+            .probabilities h4 {
+                margin-bottom: 10px;
+                color: #444;
+                font-size: 0.95em;
+            }
+
+            .progress-bar {
+                width: 100%;
+                height: 20px;
+                background: #e0e0e0;
+                border-radius: 10px;
+                overflow: hidden;
+                margin: 5px 0;
+            }
+
+            .progress-fill {
+                height: 100%;
+                background: linear-gradient(90deg, #667eea, #764ba2);
+                transition: width 0.3s ease;
+                border-radius: 10px;
+            }
+
+            .topic-tag {
+                display: inline-block;
+                padding: 4px 10px;
+                background: #e3f2fd;
+                color: #1976d2;
+                border-radius: 15px;
+                font-size: 0.8rem;
+                margin: 2px;
+                border: 1px solid #bbdefb;
+            }
+
+            .bert-badge {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 5px 12px;
+                border-radius: 20px;
+                font-size: 0.75rem;
+                font-weight: normal;
+                margin-left: 10px;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .processing-time {
+                font-family: "Courier New", monospace;
+                color: #666;
+                font-size: 0.85rem;
+                background: #f0f0f0;
+                padding: 5px 10px;
+                border-radius: 5px;
+                display: inline-block;
+            }
+
+            .stats-container {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 15px;
+                margin-top: 20px;
+            }
+
+            .stat-card {
+                background: white;
+                padding: 15px;
+                border-radius: 8px;
+                text-align: center;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+                border: 1px solid #e0e0e0;
+            }
+
+            .stat-value {
+                font-size: 1.8em;
+                font-weight: bold;
+                color: #667eea;
+            }
+
+            .stat-label {
+                color: #666;
+                font-size: 0.85em;
+                margin-top: 5px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <header>
+                <h1><i class="fas fa-brain"></i> BERT-анализатор текстов</h1>
+                <p class="subtitle">
+                    Анализ тональности и тематики с использованием трансформеров
+                </p>
+
+                <!-- Навигация между страницами -->
+                <div class="navigation">
+                    <a href="/" class="nav-btn active">
+                        <i class="fas fa-home"></i> Одиночный анализ
+                    </a>
+                    <a href="/upload" class="nav-btn">
+                        <i class="fas fa-file-excel"></i> Пакетный анализ Excel
+                    </a>
+                    <a href="/vk" class="nav-btn">
+                        <i class="fab fa-vk"></i> Парсер ВК
+                    </a>
+                </div>
+
+                <div class="model-info">
+                    <i class="fas fa-robot"></i>
+                    <strong>Используемые BERT-модели:</strong><br />
+                    • Тональность:
+                    <code>blanchefort/rubert-base-cased-sentiment</code><br />
+                    • Тематика:
+                    <code
+                        >{% if model_type == 'SimpleTopicClassifier'
+                        %}упрощенная (ключевые слова){% else
+                        %}Den4ikAI/ruBert-base-finetuned-russian-topic-classification{%
+                        endif %}</code
+                    >
+                </div>
+
+                {% if model_type == 'SimpleTopicClassifier' %}
+                <div class="model-warning">
+                    <i class="fas fa-info-circle"></i>
+                    Используется упрощенная модель определения тематики (на
+                    основе ключевых слов)
+                </div>
+                {% endif %}
+            </header>
+
+            <div class="main-content">
+                <div class="input-section">
+                    <h2>
+                        <i class="fas fa-keyboard"></i> Введите текст для
+                        анализа
+                    </h2>
+
+                    <!-- Выбор модели -->
+                    <div
+                        class="model-selector"
+                        style="
+                            margin-bottom: 20px;
+                            padding: 15px;
+                            background: #f0f4ff;
+                            border-radius: 10px;
+                        "
+                    >
+                        <label style="margin-right: 20px; cursor: pointer">
+                            <input
+                                type="radio"
+                                name="model"
+                                value="bert"
+                                checked
+                            />
+                            <i class="fas fa-microchip"></i> BERT (локально,
+                            бесплатно)
+                        </label>
+                        <label style="cursor: pointer">
+                            <input
+                                type="radio"
+                                name="model"
+                                value="claude"
+                                id="claudeRadio"
+                            />
+                            <i class="fab fa-aws"></i> Claude API (требуется
+                            ключ)
+                        </label>
+                        <div
+                            id="claudeStatus"
+                            style="margin-top: 10px; font-size: 0.8rem"
+                        ></div>
+                    </div>
+
+                    <!-- Поле для ввода текста (ОДНО) -->
+                    <textarea
+                        id="textInput"
+                        placeholder="Введите любой текст на русском языке..."
+                    ></textarea>
+
+                    <!-- Кнопки управления -->
+                    <div class="controls">
+                        <button onclick="analyzeText()" class="btn analyze-btn">
+                            <i class="fas fa-magic"></i> Анализировать
+                        </button>
+
+                        <button onclick="loadExample()" class="btn example-btn">
+                            <i class="fas fa-random"></i> Случайный пример
+                        </button>
+
+                        <button onclick="clearText()" class="btn clear-btn">
+                            <i class="fas fa-eraser"></i> Очистить
+                        </button>
+                    </div>
+                </div>
+
+                <div class="results-section">
+                    <h2>
+                        <i class="fas fa-chart-bar"></i> Результаты BERT-анализа
+                    </h2>
+
+                    <div class="results-container">
+                        <!-- Результаты будут здесь -->
+                        <div class="initial-message">
+                            <i class="fas fa-arrow-up"></i> Введите текст и
+                            нажмите "Анализировать"
+                        </div>
+                    </div>
+                </div>
+
+                <div class="topics-section">
+                    <h2><i class="fas fa-tags"></i> Определяемые тематики</h2>
+                    <div class="topics-grid">
+                        {% for topic in topics %}
+                        <div class="topic-card" title="{{ topic.description }}">
+                            <div class="topic-icon">
+                                <i
+                                    class="fas fa-{{ 
+                                'flag' if topic.id == 'politics' else 
+                                'futbol' if topic.id == 'sports' else 
+                                'film' if topic.id == 'entertainment' else 
+                                'laptop-code' if topic.id == 'technology' else 
+                                'chart-line' if topic.id == 'economics' else
+                                'flask' if topic.id == 'science' else
+                                'heartbeat' if topic.id == 'health' else
+                                'graduation-cap' if topic.id == 'education' else
+                                'theater-masks' if topic.id == 'culture' else
+                                'car-crash' if topic.id == 'incidents' else
+                                'plane' if topic.id == 'travel' else
+                                'utensils' if topic.id == 'food' else
+                                'tshirt' if topic.id == 'fashion' else
+                                'question-circle' 
+                            }}"
+                                ></i>
+                            </div>
+                            <h3>{{ topic.name }}</h3>
+                            <small>{{ topic.description }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <footer>
+                <p>
+                    BERT-based анализ текста • Курсовая работа по машинному
+                    обучению • 2024
+                </p>
+                <p class="footer-note">
+                    <i class="fas fa-microchip"></i>
+                    Используются предобученные модели Hugging Face Transformers
+                </p>
+            </footer>
+        </div>
+
+        <script>
+            async function analyzeText() {
+                const text = document.getElementById("textInput").value.trim();
+                const model = document.querySelector(
+                    'input[name="model"]:checked',
+                ).value;
+
+                if (!text) {
+                    alert("Введите текст");
+                    return;
+                }
+
+                const btn = document.querySelector(".analyze-btn");
+                const originalText = btn.innerHTML;
+                btn.innerHTML =
+                    '<i class="fas fa-spinner fa-spin"></i> Анализируем...';
+                btn.disabled = true;
+
+                try {
+                    const response = await fetch("/analyze", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text: text, model: model }),
+                    });
+
+                    const result = await response.json();
+
+                    if (result.error) {
+                        alert("Ошибка: " + result.error);
+                    } else {
+                        displayResults(result);
+                    }
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Ошибка при анализе");
+                } finally {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            }
+
+            function displayResults(data) {
+                const container = document.querySelector(".results-container");
+
+                // Цвета для тональности
+                const sentimentColors = {
+                    positive: "#4CAF50",
+                    negative: "#F44336",
+                    neutral: "#FF9800",
+                };
+
+                const sentimentGradients = {
+                    positive:
+                        "linear-gradient(135deg, #4CAF50 0%, #45a049 100%)",
+                    negative:
+                        "linear-gradient(135deg, #F44336 0%, #d32f2f 100%)",
+                    neutral:
+                        "linear-gradient(135deg, #FF9800 0%, #f57c00 100%)",
+                };
+
+                const sentimentNames = {
+                    positive: "Позитивная",
+                    negative: "Негативная",
+                    neutral: "Нейтральная",
+                };
+
+                // Генерация HTML для вероятностей
+                let probabilitiesHtml = "";
+                if (
+                    data.sentiment.probabilities &&
+                    Object.keys(data.sentiment.probabilities).length > 0
+                ) {
+                    probabilitiesHtml =
+                        '<div class="probabilities"><h4><i class="fas fa-chart-pie"></i> Вероятности классов:</h4>';
+
+                    const sortedProbs = Object.entries(
+                        data.sentiment.probabilities,
+                    ).sort((a, b) => b[1] - a[1]);
+
+                    sortedProbs.forEach(([cls, prob]) => {
+                        const percent = (prob * 100).toFixed(1);
+                        probabilitiesHtml += `
+                        <div style="margin: 10px 0;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>${
+                                    cls === "positive"
+                                        ? "😊 Позитивный"
+                                        : cls === "negative"
+                                          ? "😠 Негативный"
+                                          : "😐 Нейтральный"
+                                }</span>
+                                <span>${percent}%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+                    `;
+                    });
+
+                    probabilitiesHtml += "</div>";
+                }
+
+                // HTML для альтернативных тем
+                let alternativeTopicsHtml = "";
+                if (data.topic.all_topics && data.topic.all_topics.length > 1) {
+                    alternativeTopicsHtml =
+                        '<div style="margin-top: 15px;"><h4><i class="fas fa-tags"></i> Альтернативные темы:</h4>';
+                    data.topic.all_topics.slice(1, 4).forEach((t) => {
+                        const percent = (t.confidence * 100).toFixed(1);
+                        alternativeTopicsHtml += `
+                        <span class="topic-tag" title="Уверенность: ${percent}%">
+                            ${t.name} (${percent}%)
+                        </span>
+                    `;
+                    });
+                    alternativeTopicsHtml += "</div>";
+                }
+
+                const html = `
+                <div class="result-card" style="border-left: 5px solid ${sentimentColors[data.sentiment.label]}">
+                    <div class="result-header">
+                        <h3>
+                            <i class="fas fa-comment"></i> 
+                            Анализированный текст
+                            <span class="bert-badge">
+                                <i class="fas fa-microchip"></i> BERT
+                            </span>
+                        </h3>
+                        <p class="original-text">"${data.text.length > 200 ? data.text.substring(0, 200) + "..." : data.text}"</p>
+                    </div>
+                    
+                    <div class="result-grid">
+                        <div class="result-item" style="background: ${sentimentGradients[data.sentiment.label]}20">
+                            <div class="result-label">
+                                <i class="fas ${
+                                    data.sentiment.label === "positive"
+                                        ? "fa-smile"
+                                        : data.sentiment.label === "negative"
+                                          ? "fa-frown"
+                                          : "fa-meh"
+                                }"></i>
+                                Тональность
+                            </div>
+                            <div class="result-value" style="color: ${sentimentColors[data.sentiment.label]}">
+                                ${sentimentNames[data.sentiment.label]} 
+                                ${data.sentiment.emoji}
+                            </div>
+                            <div class="confidence">
+                                <i class="fas fa-check-circle"></i> Уверенность: 
+                                <strong>${(data.sentiment.confidence * 100).toFixed(1)}%</strong>
+                            </div>
+                            ${probabilitiesHtml}
+                        </div>
+                        
+                        <div class="result-item">
+                            <div class="result-label">
+                                <i class="fas fa-tag"></i>
+                                Тематика
+                            </div>
+                            <div class="result-value" style="font-size: 2em;">
+                                ${data.topic.name}
+                            </div>
+                            <div class="confidence">
+                                <i class="fas fa-check-circle"></i> Уверенность: 
+                                <strong>${(data.topic.confidence * 100).toFixed(1)}%</strong>
+                            </div>
+                            ${alternativeTopicsHtml}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 10px;">
+                        <div style="font-size: 0.8rem; color: #666;">
+                            <i class="fas fa-cube"></i> Модели: ${data.models}
+                        </div>
+                        <div class="processing-time">
+                            <i class="fas fa-clock"></i> Время обработки: ${data.processing_time} сек
+                        </div>
+                    </div>
+                    
+                    <div class="stats-container">
+                        <div class="stat-card">
+                            <div class="stat-value">${(data.sentiment.confidence * 100).toFixed(0)}%</div>
+                            <div class="stat-label">Уверенность в тональности</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${(data.topic.confidence * 100).toFixed(0)}%</div>
+                            <div class="stat-label">Уверенность в теме</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">${data.processing_time}s</div>
+                            <div class="stat-label">Время анализа</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+                container.innerHTML = html;
+            }
+
+            async function loadExample() {
+                try {
+                    const response = await fetch("/demo_examples");
+                    const data = await response.json();
+                    const randomExample =
+                        data.examples[
+                            Math.floor(Math.random() * data.examples.length)
+                        ];
+                    document.getElementById("textInput").value =
+                        randomExample.text;
+                    analyzeText(); // Автоматически анализируем
+                } catch (error) {
+                    console.error("Error loading example:", error);
+                }
+            }
+
+            function clearText() {
+                document.getElementById("textInput").value = "";
+                document.querySelector(".results-container").innerHTML = `
+                <div class="initial-message">
+                    <i class="fas fa-arrow-up"></i> Введите текст и нажмите "Анализировать"
+                </div>
+            `;
+            }
+
+            // Загружаем пример при старте
+            window.onload = function () {
+                loadExample();
+            };
+
+            // Добавляем поддержку Enter для быстрого анализа
+            document
+                .getElementById("textInput")
+                .addEventListener("keypress", function (e) {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        analyzeText();
+                    }
+                });
+
+            function checkClaudeStatus() {
+                fetch("/claude_status")
+                    .then((response) => response.json())
+                    .then((data) => {
+                        const statusDiv =
+                            document.getElementById("claudeStatus");
+                        if (data.available) {
+                            statusDiv.innerHTML =
+                                '<i class="fas fa-check-circle" style="color: #28a745;"></i> Claude API готов к работе';
+                            statusDiv.style.color = "#28a745";
+                        } else {
+                            statusDiv.innerHTML =
+                                '<i class="fas fa-exclamation-triangle" style="color: #dc3545;"></i> Claude API не настроен. Введите API ключ в коде или используйте BERT.';
+                            statusDiv.style.color = "#dc3545";
+                            // Блокируем выбор Claude
+                            document.getElementById("claudeRadio").disabled =
+                                true;
+                        }
+                    });
+            }
+            checkClaudeStatus();
+        </script>
+    </body>
+</html>

@@ -1,0 +1,29 @@
+# 🧠 BERT-анализатор тональности и тематики текстов
+
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Flask](https://img.shields.io/badge/flask-2.3.0-green.svg)](https://flask.palletsprojects.com/)
+[![Transformers](https://img.shields.io/badge/transformers-4.30.0-orange.svg)](https://huggingface.co/docs/transformers/index)
+
+Веб-приложение для анализа тональности (позитив/негатив/нейтрально) и определения тематики текстов на русском языке с использованием BERT моделей.
+
+## ✨ Возможности
+
+- **Анализ тональности** - определение эмоциональной окраски текста
+- **Классификация тематики** - определение темы текста (спорт, политика, технологии и др.)
+- **Вероятности классов** - отображение уверенности модели по каждому классу
+- **Веб-интерфейс** - удобная HTML страница для ввода и анализа текста
+- **API** - возможность отправлять запросы программно
+
+## 🚀 Технологии
+
+- **Backend**: Flask, Transformers (Hugging Face), PyTorch
+- **Frontend**: HTML5, CSS3, JavaScript
+- **Модели**:
+  - Тональность: `blanchefort/rubert-base-cased-sentiment`
+  - Тематика: `Den4ikAI/ruBert-base-finetuned-russian-topic-classification`
+
+## 📋 Требования
+
+- Python 3.8 или выше
+- 4GB+ RAM (рекомендуется 8GB)
+- 2GB свободного места для моделей
